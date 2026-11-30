@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pixel Font Editor</title>
+<style>
+:root{--bg:#f6f6f4;--panel:#fff;--fg:#1c1c1a;--mut:#6b6b66;--bd:#d5d5d0;--acc:#d62020;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1a19;--panel:#242423;--fg:#ececea;--mut:#9a9a94;--bd:#3d3d3a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1a19;--panel:#242423;--fg:#ececea;--mut:#9a9a94;--bd:#3d3d3a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;height:100%;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--bd)}
+header label{display:flex;align-items:center;gap:6px;color:var(--mut)}
+input,select,button,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:4px 8px}
+input[type=number]{width:64px}
+input[type=range]{padding:0;width:110px}
+button{cursor:pointer}
+button:hover{border-color:var(--mut)}
+button.pri{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.sp{flex:1}
+#app{flex:1;min-height:0;display:flex}
+#main{flex:1;min-width:0;overflow:auto;display:flex;padding:12px;background:var(--bg)}
+#wrap{margin:auto;line-height:0;border:1px solid var(--bd);box-shadow:0 1px 6px rgba(0,0,0,.15)}
+canvas{display:block;touch-action:none;cursor:crosshair;image-rendering:pixelated}
+aside{width:300px;display:flex;flex-direction:column;border-left:1px solid var(--bd);background:var(--panel);min-height:0}
+aside .h{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;gap:8px}
+aside .h span{display:block;color:var(--mut);font-size:12px}
+.bt{display:flex;gap:6px}
+.zg{display:flex;align-items:center;gap:4px;color:var(--mut)}.zg button{width:28px;padding:2px 0;text-align:center}
+.exg{display:flex;align-items:center;gap:8px;padding:4px 8px;border:1px solid var(--bd);border-radius:8px}
+#out{flex:1;margin:0 10px 10px;resize:none;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto;min-height:0}
+#ov,#ovi{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+#ov[hidden],#ovi[hidden]{display:none}
+#dlg,#dlgi{background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:22px;max-width:340px;width:100%}
+#dlg h1,#dlgi h1{font-size:18px;margin:0 0 6px}
+#dlg p,#dlgi p{margin:0 0 14px;color:var(--mut)}
+#dlg .r{display:flex;gap:12px;margin-bottom:16px}
+#dlg .r label{flex:1;display:flex;flex-direction:column;gap:4px}
+#dlg input{width:100%}
+#dlg button{width:100%;padding:8px}
+#dlgi{max-width:480px}
+#inp{width:100%;height:220px;resize:vertical;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+#msg{min-height:20px;margin:8px 0;color:var(--mut);font-size:13px}
+.r2{display:flex;gap:8px}.r2 button{flex:1;padding:8px}
+@media (max-width:760px){#app{flex-direction:column}aside{width:auto;height:38%;border-left:0;border-top:1px solid var(--bd)}}
+</style>
+</head>
+<body>
+<header>
+  <strong>Pixel Font Editor</strong>
+  <label>Columnas <input id="c" type="number" min="1" max="64" value="16"></label>
+  <label>Filas <input id="r" type="number" min="1" max="64" value="6"></label>
+  <label>Ancho carácter <input id="cw" type="number" min="1" max="32" value="5"></label>
+  <label>Alto carácter <input id="ch" type="number" min="1" max="32" value="7"></label>
+  
+  <div class="zg">Zoom <button id="zm" type="button" title="Alejar">−</button><input id="z" type="range" min="2" max="40" value="16"><button id="zp" type="button" title="Acercar">+</button></div>
+  <button id="cl">Limpiar</button>
+  <span class="sp"></span>
+  <span class="exg"><label>Escala <select id="s"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option></select></label>
+  <button id="ex" class="pri">Exportar PNG</button></span>
+  
+</header>
+<div id="app">
+  <div id="main"><div id="wrap"><canvas id="cv"></canvas></div></div>
+  <aside>
+    <div class="h"><div><strong>Caracteres</strong><span id="info"></span></div><div class="bt"><button id="im">Importar</button><button id="cp">Copiar</button></div></div>
+    <textarea id="out" readonly spellcheck="false"></textarea>
+  </aside>
+</div>
+<div id="ov">
+  <div id="dlg">
+    <h1>Nueva cuadrícula</h1>
+    <p>Número de caracteres en horizontal y vertical, y tamaño de cada carácter en píxeles.</p>
+    <div class="r">
+      <label>Columnas<input id="c0" type="number" min="1" max="64" value="16"></label>
+      <label>Filas<input id="r0" type="number" min="1" max="64" value="6"></label>
+    </div>
+    <div class="r">
+      <label>Ancho carácter<input id="cw0" type="number" min="1" max="32" value="5"></label>
+      <label>Alto carácter<input id="ch0" type="number" min="1" max="32" value="7"></label>
+    </div>
+    <button id="go" class="pri">Empezar</button>
+  </div>
+</div>
+<div id="ovi" hidden>
+  <div id="dlgi">
+    <h1>Importar caracteres</h1>
+    <p>Pega líneas con el formato 0: {10, 31, 10, 10, 31, 10, 0}; y se actualizarán solo los caracteres indicados. Las líneas con otro formato se ignoran.</p>
+    <textarea id="inp" spellcheck="false" placeholder="0: {10, 31, 10, 10, 31, 10, 0};"></textarea>
+    <div id="msg"></div>
+    <div class="r2"><button id="ic">Cerrar</button><button id="il" class="pri">Cargar</button></div>
+  </div>
+</div>
+<script>
+let CW=5,CH=7;const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+let cols=16,rows=6,W=0,H=0,px=null,z=16;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,isNaN(v)?a:v));
+
+function resize(c,r,cw,chh,keep){
+  const nW=c*cw,nH=r*chh,np=new Uint8Array(nW*nH);
+  if(keep&&px){
+    const mc=Math.min(cols,c),mr=Math.min(rows,r),mw=Math.min(CW,cw),mh=Math.min(CH,chh);
+    for(let cy=0;cy<mr;cy++)for(let cx=0;cx<mc;cx++)for(let y=0;y<mh;y++)for(let x=0;x<mw;x++)
+      np[(cy*chh+y)*nW+cx*cw+x]=px[(cy*CH+y)*W+cx*CW+x];
+  }
+  cols=c;rows=r;CW=cw;CH=chh;W=nW;H=nH;px=np;
+  $('c').value=c;$('r').value=r;$('cw').value=cw;$('ch').value=chh;
+  draw();list();
+}
+function cellColor(x,y){return px[y*W+x]?'#000':((x+y)&1?'#dcdcdc':'#fff');}
+function drawLines(){
+  const t=Math.max(1,Math.round(z/8)),w=W*z,h=H*z;
+  ctx.fillStyle='#e01010';
+  for(let i=0;i<=cols;i++)ctx.fillRect(clamp(i*CW*z-(t>>1),0,w-t),0,t,h);
+  for(let j=0;j<=rows;j++)ctx.fillRect(0,clamp(j*CH*z-(t>>1),0,h-t),w,t);
+}
+function draw(){
+  cv.width=W*z;cv.height=H*z;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){ctx.fillStyle=cellColor(x,y);ctx.fillRect(x*z,y*z,z,z);}
+  drawLines();
+}
+function setPx(x,y,v){
+  if(x<0||y<0||x>=W||y>=H||px[y*W+x]===v)return;
+  px[y*W+x]=v;ctx.fillStyle=cellColor(x,y);ctx.fillRect(x*z,y*z,z,z);drawLines();
+}
+function list(){
+  const out=[];
+  for(let cy=0;cy<rows;cy++)for(let cx=0;cx<cols;cx++){
+    const v=[];
+    for(let r=0;r<CH;r++){let n=0;for(let c=0;c<CW;c++)n=n*2+px[(cy*CH+r)*W+cx*CW+c];v.push(n);}
+    out.push((cy*cols+cx)+': {'+v.join(', ')+'};');
+  }
+  $('out').value=out.join('\n');
+  $('info').textContent=out.length+' car. · '+CW+'×'+CH;
+}
+let q=false;
+function sched(){if(!q){q=true;requestAnimationFrame(()=>{q=false;list();});}}
+
+/* Dibujo */
+let mode=null,last=null;
+function at(e){const b=cv.getBoundingClientRect();return[Math.floor((e.clientX-b.left)/b.width*W),Math.floor((e.clientY-b.top)/b.height*H)];}
+function seg(a,b,v){
+  let[x0,y0]=a;const[x1,y1]=b,dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;
+  for(;;){setPx(x0,y0,v);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx;}if(e2<=dx){e+=dx;y0+=sy;}}
+}
+cv.addEventListener('pointerdown',e=>{
+  if(e.button!==0&&e.button!==2)return;
+  e.preventDefault();mode=e.button===0?1:0;cv.setPointerCapture(e.pointerId);
+  last=at(e);seg(last,last,mode);sched();
+});
+cv.addEventListener('pointermove',e=>{
+  if(mode===null)return;const p=at(e);seg(last,p,mode);last=p;sched();
+});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{mode=null;}));
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* Controles */
+function fit(){
+  const m=$('main');
+  z=clamp(Math.floor(Math.min((m.clientWidth-30)/W,(m.clientHeight-30)/H)),2,32);
+  $('z').value=z;
+}
+function applyDims(){resize(clamp(parseInt($('c').value),1,64),clamp(parseInt($('r').value),1,64),clamp(parseInt($('cw').value),1,32),clamp(parseInt($('ch').value),1,32),true);}
+['c','r','cw','ch'].forEach(id=>$(id).addEventListener('change',applyDims));
+function setZoom(v){z=clamp(v,2,40);$('z').value=z;draw();}
+$('z').oninput=e=>setZoom(+e.target.value);
+$('zm').onclick=()=>setZoom(z-1);
+$('zp').onclick=()=>setZoom(z+1);
+let armed=false;
+$('cl').onclick=function(){
+  if(!armed){armed=true;this.textContent='¿Seguro?';setTimeout(()=>{armed=false;this.textContent='Limpiar';},2000);return;}
+  armed=false;this.textContent='Limpiar';px.fill(0);draw();list();
+};
+$('cp').onclick=async()=>{
+  const t=$('out').value;
+  try{await navigator.clipboard.writeText(t);}catch(_){$('out').select();document.execCommand('copy');}
+  $('cp').textContent='¡Copiado!';setTimeout(()=>$('cp').textContent='Copiar',1200);
+};
+$('ex').onclick=async()=>{
+  const s=+$('s').value,c=document.createElement('canvas');c.width=W*s;c.height=H*s;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#000';
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(px[y*W+x])g.fillRect(x*s,y*s,s,s);
+  const blob=await new Promise(r=>c.toBlob(r,'image/png')),name='fuente-'+CW+'x'+CH+'-'+s+'x.png';
+  try{
+    const d=await claude.use('downloads');
+    if(d){await d.save({filename:name,data:blob});return;}
+  }catch(err){if(err&&err.code==='declined')return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+};
+
+/* Importar */
+const LINE=/^\s*(\d+)\s*:\s*\{\s*(\d+(?:\s*,\s*\d+)*)\s*,?\s*\}\s*;?\s*$/;
+function parse(text){
+  const items=[],bad=[];
+  text.split(/\r?\n/).forEach((l,n)=>{
+    if(!l.trim())return;
+    const m=LINE.exec(l);
+    if(!m){bad.push(n+1);return;}
+    const v=m[2].split(/\s*,\s*/).map(Number);
+    if(v.length!==CH||v.some(x=>x>=Math.pow(2,CW))){bad.push(n+1);return;}
+    items.push([+m[1],v]);
+  });
+  return{items,bad};
+}
+$('im').onclick=()=>{$('msg').textContent='';$('ovi').hidden=false;$('inp').focus();};
+$('ic').onclick=()=>{$('ovi').hidden=true;};
+$('il').onclick=()=>{
+  const{items,bad}=parse($('inp').value),msg=$('msg');
+  const maxIdx=cols*64-1,ok=items.filter(i=>i[0]<=maxIdx),over=items.length-ok.length;
+  if(!ok.length){msg.textContent='No hay ninguna línea válida'+(bad.length?' (con error: líneas '+bad.slice(0,10).join(', ')+')':'')+'.';return;}
+  const top=Math.max(...ok.map(i=>i[0])),need=Math.ceil((top+1)/cols);
+  if(need>rows)resize(cols,need,CW,CH,true);
+  for(const[i,v]of ok){
+    const cx=i%cols,cy=Math.floor(i/cols);
+    for(let y=0;y<CH;y++)for(let c=0;c<CW;c++)
+      px[(cy*CH+y)*W+cx*CW+c]=Math.floor(v[y]/Math.pow(2,CW-1-c))%2;
+  }
+  draw();list();
+  const skipped=bad.length+over;
+  if(!skipped){$('ovi').hidden=true;return;}
+  msg.textContent='Cargados '+ok.length+' caracteres. Ignoradas: '+(bad.length?'líneas '+bad.slice(0,10).join(', ')+(bad.length>10?'…':''):'')+(over?(bad.length?' y ':'')+over+' con índice fuera de rango':'')+'.';
+};
+
+/* Inicio */
+function start(){
+  const c=clamp(parseInt($('c0').value),1,64),r=clamp(parseInt($('r0').value),1,64);
+  CW=clamp(parseInt($('cw0').value),1,32);CH=clamp(parseInt($('ch0').value),1,32);
+  $('ov').hidden=true;
+  W=c*CW;H=r*CH;fit();resize(c,r,CW,CH,false);
+}
+$('go').onclick=start;
+['c0','r0','cw0','ch0'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')start();}));
+$('c0').focus();
+</script>
+</body>
+</html>
