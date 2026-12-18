@@ -2,6 +2,8 @@
 
 Editor de fuentes bitmap en el navegador. Dibujas los caracteres sobre una rejilla de píxeles y la app genera, en tiempo real, la lista de valores numéricos de cada carácter, lista para pegar en código C, C++, Arduino o cualquier otro lenguaje.
 
+<img width="1920" height="987" alt="image" src="https://github.com/user-attachments/assets/47a496a2-57a9-41fd-97e5-694e8e40afb2" />
+
 https://ualfrg982.github.io/pixel-font-editor/
 
 ## Características
